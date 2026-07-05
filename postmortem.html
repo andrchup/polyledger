@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two months and $39 to learn Polymarket's microstructure is ruthless — PolyLedger</title>
+<meta name="description" content="We ran a trading bot on Polymarket's 5-minute crypto markets with real money for two months. We measured exactly why every 'edge' died. Full numbers, three falsifications, and the two analytics traps that fool every backtester.">
+<style>
+:root{--bg:#0b0e14;--panel:#121722;--line:#1f2a3d;--text:#dbe4f0;--dim:#8194ab;--green:#2ecc8f;--red:#ff5d73;--accent:#5b9dff;--gold:#f0b84f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 60px}
+a{color:var(--accent);text-decoration:none}
+header{padding:36px 0 6px}
+.logo{font-size:20px;font-weight:800}.logo span{color:var(--accent)}
+h1{font-size:30px;line-height:1.25;margin:26px 0 6px}
+.byline{color:var(--dim);font-size:14px;margin-bottom:26px}
+h2{font-size:21px;margin:38px 0 10px}
+p{margin:14px 0}
+.dim{color:var(--dim)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);font-size:14px;margin:18px 0}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-size:12px;text-transform:uppercase}
+.pos{color:var(--green)}.neg{color:var(--red)}
+blockquote{border-left:3px solid var(--accent);margin:18px 0;padding:4px 18px;color:var(--dim);font-style:italic}
+.cta{background:linear-gradient(135deg,#141a2a,#101625);border:1px solid #2a3550;border-radius:14px;padding:22px;margin:38px 0}
+code{background:#161d2c;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:14px}
+li{margin:8px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a href="index.html" class="logo">Poly<span>Ledger</span></a></header>
+
+<h1>Two months and $39 to learn Polymarket's microstructure is ruthless</h1>
+<div class="byline">July 2026 · a real-money post-mortem of an algorithmic trading experiment on 5-minute crypto markets · every number below comes from an append-only audit log</div>
+
+<p>From May to July 2026 we ran an autonomous trading bot on Polymarket's 5-minute crypto "Up or Down" markets — BTC, ETH, SOL, XRP — with a ~$100 bankroll, a tick-by-tick research corpus (1M+ price bars, 7M order-book snapshots, 111,000 resolved windows), and a rule we never broke: <b>every strategy gets a pre-registered success bar and a hard stop before it touches money.</b></p>
+
+<p>The bot made money for two weeks, then bled for six. Total tuition for closing every angle we could think of: about <b>$39</b>. This is the story of where the edge came from, where it went, and the two measurement traps that we believe fool most people backtesting these markets right now.</p>
+
+<h2>Act I — the accidental edge (May 4–17: +$153)</h2>
+
+<p>The bot's strategy sounded clever: compute a Brownian-motion probability that the current 5-minute window resolves Up from live Binance ticks, and buy whichever side of the book is mispriced against it — but only when the price sat in a 0.40–0.60 band.</p>
+
+<p>It won 73% of its bets for two weeks: +$153 on a ~$100 bankroll. We believed the model was smart. It wasn't — we later reconstructed what actually happened from raw data. In early May, the order book <i>repriced slowly</i>: when spot had already moved decisively mid-window, the book still quoted the moving side around 0.50–0.60. The band forced the bot to buy exactly those under-repriced movers. It was harvesting a <b>momentum premium</b> — decisive mid-window moves continue to resolution about 87.6% of the time, roughly 4¢/share above what a Brownian model implies — and the sleepy book was selling it cheap.</p>
+
+<h2>Act II — the market wakes up (May 18: −$160 in three weeks)</h2>
+
+<p>Around May 17–18, repricing became instant. Decisive movers started quoting at 0.85+ within seconds. Nothing inside the bot changed — but now the only thing left inside its 0.40–0.60 band was the <i>fade</i> side of every move. The same code that had been buying momentum silently became a reversion buyer in a momentum regime. Win rate: 28%. The band, not the signal, inverted the strategy.</p>
+
+<blockquote>Lesson one: a price filter is a position in disguise. When the venue's speed changes, your filter can flip you from buying the premium to selling it, with zero code changes and zero warnings.</blockquote>
+
+<h2>Act III — the falsification campaign (June: −$28 across two probes)</h2>
+
+<p>We stopped guessing and started running tightly-capped live probes — $3 bets, $10–15 stop-losses, pre-registered verdict criteria:</p>
+
+<table>
+<tr><th>Angle</th><th>How tested</th><th>Fills</th><th>Result</th></tr>
+<tr><td>Tie/extreme-price signal</td><td>live probe, 28 bets</td><td>28/28 perfect</td><td class="neg">−$12.54, WR 46%</td></tr>
+<tr><td>Maker (resting near-quotes)</td><td>live probe, 31 windows</td><td>84% filled</td><td class="neg">filled bets won 66%, unfilled would have won 90%</td></tr>
+<tr><td>Fade-the-move</td><td>live probe, 30 bets</td><td>30/30 at exact model price</td><td class="neg">−$15.30, WR 43%</td></tr>
+<tr><td>Latency vs Binance</td><td>timestamped feed diff</td><td>—</td><td class="neg">book tracks spot synchronously at 1Hz</td></tr>
+<tr><td>YES+NO &lt; $1 arbitrage</td><td>7M book snapshots</td><td>—</td><td class="neg">0 executable events in 2 months</td></tr>
+<tr><td>Liquidity-provider rewards</td><td>reward-market scan</td><td>—</td><td class="neg">no market both uncontested and low-vol</td></tr>
+</table>
+
+<p>Note the pattern in the fills column. Execution was never the problem. <b>The fills were perfect and the signals were wrong</b> — the exact opposite of what backtests suggested.</p>
+
+<h2>Act IV — the $11 experiment that explained everything (July 4)</h2>
+
+<p>One state remained genuinely untested. Across our whole corpus, decisive movers still asked ≤ 0.70 showed +3.8¢/share of edge at displayed prices — in every month, every symbol, 61 straight days. A race-aware execution model said only +0.7¢. The gap between those two numbers cannot be measured from recorded data, because 2-second book snapshots can't tell you who wins a 300-millisecond race. So we bought the answer: a probe with a $10 stop.</p>
+
+<p>Seven bets. Seven fills at the displayed price, zero cancellations, zero API errors. <b>Two wins, five losses — minus 30.7¢ per share</b> against a corpus estimate of plus 3.8¢.</p>
+
+<p>That ~34¢ gap is the number this whole post exists to publish. It is <b>adverse selection against the slow taker, measured directly</b>: any ask that is still sitting on the book by the time your order arrives — ours took about a second — is precisely the ask that faster, better-informed flow chose <i>not</i> to lift. The good prices in your backtest were real, but they were never yours. They belong to whoever is faster than you.</p>
+
+<blockquote>Lesson two: a backtest on recorded order books estimates the edge of the <i>fastest</i> participant, not yours. For us the correction was roughly −30¢/share — larger than any edge these markets have ever shown.</blockquote>
+
+<h2>The two traps, stated precisely</h2>
+
+<p><b>Trap 1 — displayed-price conditioning.</b> "Buy at the ask we recorded" assumes you get every fill. You get the leftovers. Model it: trigger on snapshot <i>i</i>, execute at snapshot <i>i+1</i>, cancel if the price moved. Our +3.8¢ became +0.7¢ under that model — and −30.7¢ in reality. If your prediction-market backtest doesn't model the race, its sign is unreliable.</p>
+
+<p><b>Trap 2 — the survivorship bin.</b> While hunting for a deep-liquidity strategy we computed win rates bucketed by the <i>minimum</i> price each side ever traded at. The 0.15–0.20 bucket showed +35¢/share of "edge." It's an artifact: losing sides pass <i>through</i> every bucket on their way to zero, so higher buckets keep only survivors. The correct conditional — P(win | price ever touched ≤ P), which is what a resting bid actually collects — is <b>negative at every level</b> (−1¢ at 0.03 to −8¢ at 0.30). If you've "discovered" that cheap longshots on these markets are underpriced, check which conditional you computed.</p>
+
+<h2>What we keep</h2>
+
+<p>The experiment cost $39 net across three months of probes and paid out something we now think is worth more: exact accounting. Halfway through, we discovered our own P&L intuition was wrong because <i>positions-based accounting lies</i> — redeemed winners vanish from the positions API, unredeemed losers linger as $0 tokens, and some market series drop out of the public index entirely. The only method that survives all of it is <b>cash-flow accounting</b>: buys out, sells + redemptions + merges + rewards in, open value marked at the end.</p>
+
+<p>We turned that method into <a href="index.html">PolyLedger</a> — paste any Polymarket wallet and get its exact cash-flow P&L, win rate, per-market breakdown, equity curve, and CSV/tax exports. Free, no signup, and it runs entirely in your browser. It will also tell you, honestly, when Polymarket's public API is hiding part of a wallet's history — we know, because it hides part of ours.</p>
+
+<div class="cta">
+<b style="color:var(--gold)">Check your own numbers before the market does.</b>
+<p style="margin:8px 0 0"><a href="index.html">→ Open PolyLedger</a> · questions or Pro waitlist: <a href="mailto:andrchup@gmail.com">andrchup@gmail.com</a></p>
+</div>
+
+<p class="dim">Methodology notes: all probe results are from live mainnet trading with pre-registered stops and success criteria, logged to an append-only audit file before and after each run. Corpus statistics come from 111,518 resolved windows (May 3 – July 4, 2026), 7.06M order-book snapshots, alive-book filtered. We are happy to share methodology details by email. Nothing here is financial advice; it is, if anything, advice against trading these particular markets with a slow bot.</p>
+
+</div>
+</body>
+</html>
