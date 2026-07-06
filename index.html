@@ -89,9 +89,17 @@ footer a{color:var(--accent);text-decoration:none}
 
 <div class="pro">
   <b>PolyLedger Pro</b> — multi-wallet portfolios, live P&amp;L alerts, per-strategy tagging, full API access, priority exports.
-  <div style="margin-top:10px"><button onclick="location.href='mailto:andrchup@gmail.com?subject=PolyLedger%20Pro%20waitlist&body=Wallet%20count%3A%20'">Join the Pro waitlist</button></div>
+  <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap">
+    <button onclick="location.href='mailto:andrchup@gmail.com?subject=PolyLedger%20Pro%20waitlist&body=Wallet%20count%3A%20'">Join the Pro waitlist</button>
+    <button class="ghost" onclick="preorder()">Pre-order lifetime Pro — $19 in USDC</button>
+  </div>
+  <div id="preorder" class="hidden" style="margin-top:12px;font-size:14px">
+    Send <b>$19 in USDC.e on Polygon</b> (bridged USDC — the same token Polymarket itself uses; if your wallet shows plain "USDC", email first) to <code id="payaddr" style="cursor:pointer" onclick="navigator.clipboard.writeText('0x845d1FC601EbE971d23F0a56ebeebbAc4F4aE14C');this.textContent='copied ✓'">0x845d1FC601EbE971d23F0a56ebeebbAc4F4aE14C</code>
+    then email <a href="mailto:andrchup@gmail.com?subject=PolyLedger%20Pro%20pre-order&body=TX%20hash%3A%20">your TX hash</a> — you get lifetime Pro when it ships, or a full refund on request any time before. Payments are on-chain and publicly auditable (fittingly, you can watch that wallet in PolyLedger).
+  </div>
   <div class="note">Launching at $9/mo. Waitlist members get 50% off for life.</div>
 </div>
+<script>function preorder(){document.getElementById('preorder').classList.toggle('hidden')}</script>
 
 <h2>Why we built this</h2>
 <p style="color:var(--dim)">We ran a trading bot on Polymarket's 5-minute crypto markets for two months with real money. We lost — and we measured exactly why, down to the cent. The accounting tooling we built to know precisely where every dollar went is this site. Read the full story: <a style="color:var(--accent)" href="postmortem.html">“Two months and $39 to learn Polymarket's microstructure is ruthless”</a>.</p>
